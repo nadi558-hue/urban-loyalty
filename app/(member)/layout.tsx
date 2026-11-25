@@ -17,7 +17,7 @@ export default async function MemberLayout({ children }: { children: React.React
   if (status === 'admin-only') redirect('/admin')
 
   return (
-    <div className="pb-20">
+    <div style={{ paddingBottom: 'calc(5rem + var(--pwa-banner-clearance, 0px))' }}>
       {children}
       <BottomNav />
     </div>

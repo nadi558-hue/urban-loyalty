@@ -32,6 +32,13 @@
      covers it. The bar is 67px on a flat viewport, the QR circle protrudes
      10px above it, and the whole thing grows by the home-indicator inset. */
   --nav-clearance: calc(92px + env(safe-area-inset-bottom));
+
+  /* Extra bottom padding member screens reserve for PwaInstall when it's
+     showing, on top of --nav-clearance. The banner sits at --nav-clearance
+     from the bottom and is itself ~96px tall in the worst case (icon row +
+     two-line subtitle) — that's room a card's last row can otherwise end up
+     under. 0 when the banner isn't mounted; see components/PwaInstall.tsx. */
+  --pwa-banner-clearance: 0px;
   --clay-face:       rgba(251,244,238,0.92);  /* card fill */
   --clay-light:      rgba(255,255,255,0.92);  /* inner top highlight */
   --clay-shade:      rgba(150,110,85,0.16);   /* inner bottom shade */
@@ -248,6 +255,11 @@ button:disabled { cursor: default; transform: none !important; filter: none !imp
   .clay, .clay-sm, .urban-card { transition: none; }
   a:active, button:not(:disabled):active,
   [role="button"]:active, summary:active { transform: none; }
+}
+
+/* Set by components/PwaInstall.tsx while the install banner is mounted. */
+body.has-pwa-banner {
+  --pwa-banner-clearance: 96px;
 }
 
 /* ── Route-change / skeleton shimmer ──────────────── */

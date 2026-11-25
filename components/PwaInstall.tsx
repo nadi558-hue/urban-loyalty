@@ -76,6 +76,16 @@ export default function PwaInstall() {
     }
   }, [])
 
+  // Reserve room below the member content for however tall the banner turns
+  // out to be, so its last line (name, cost, "Redeem") never sits under it.
+  // Toggled on <body> rather than passed as a prop: this component is mounted
+  // once in the root layout, above every route, so a CSS class is the only
+  // channel back down to each page's own bottom padding.
+  useEffect(() => {
+    document.body.classList.toggle('has-pwa-banner', mode !== null)
+    return () => document.body.classList.remove('has-pwa-banner')
+  }, [mode])
+
   if (!mode) return null
 
   const dismiss = () => {
@@ -136,7 +146,12 @@ export default function PwaInstall() {
       )}
       <button onClick={dismiss} aria-label="סגור" style={{
         flexShrink: 0, border: 'none', background: 'transparent',
-        display: 'flex', alignItems: 'center', cursor: 'pointer', padding: '0 2px',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        cursor: 'pointer',
+        // 20px icon inside a 44x44 hit area — below that, a tap near the X
+        // but not dead-centre on the 20px glyph missed and was read as
+        // "the close button doesn't always work".
+        width: 44, height: 44, margin: '-10px -10px -10px 0',
       }}>
         <CloseCircle size={20} variant="Linear" color="#8B7A6C" />
       </button>
