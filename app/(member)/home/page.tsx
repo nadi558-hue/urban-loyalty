@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowLeft2, Star1, Flash, CalendarTick, Instagram, Profile2User } from 'iconsax-reactjs'
+import { Star1, Flash, CalendarTick, Instagram, Profile2User } from 'iconsax-reactjs'
 import { getCurrentMember, DEMO_MEMBER } from '@/lib/member'
 import { getLedger, countClassesThisMonth, reasonLabel } from '@/lib/ledger'
 import { getRules, TIER_THRESHOLDS } from '@/lib/points'
@@ -11,6 +11,9 @@ import { reconcileMember, getPendingScans, STALE_PENDING_MS } from '@/lib/reconc
 import { getLeaderboard } from '@/lib/leaderboard'
 import Leaderboard from '@/components/Leaderboard'
 import TourGuide from '@/components/TourGuide'
+import PunchCard from '@/components/PunchCard'
+import { punchCard, type CardReward } from '@/lib/punch-card'
+import { createServiceClient } from '@/lib/supabase'
 import { Clock, InfoCircle } from 'iconsax-reactjs'
 
 export const dynamic = 'force-dynamic'
@@ -77,12 +80,20 @@ export default async function HomePage() {
   // layout until the figure scrolls into view. See components/CoachFigure.
   const coachView = getCoachView(member)
 
-  const [rules, ledger, classesThisMonth, leaderboard] = await Promise.all([
+  const [rules, ledger, classesThisMonth, leaderboard, rewards] = await Promise.all([
     getRules(),
     getLedger(member.id, 4),
     countClassesThisMonth(member.id),
     getLeaderboard(member.id),
+    // Joins the existing parallel batch rather than adding a round trip of its
+    // own — on a server this far from its database each one costs ~200ms.
+    createServiceClient()
+      .from('rewards')
+      .select('name, cost_coins, min_tier, active')
+      .eq('active', true)
+      .then(({ data }) => (data as CardReward[] | null) ?? []),
   ])
+  const card = punchCard(total_coins, tier, rewards)
 
   const streak = member.current_streak ?? 0
   const CHALLENGES = [
@@ -235,36 +246,8 @@ export default async function HomePage() {
         )}
       </div>
 
-      {/* ── Available UC card (gold) ─────────────── */}
-      <div style={{ padding: '16px 16px 0' }}>
-        <div data-tour="balance" style={{
-          background: 'linear-gradient(135deg,#DBB89C 0%,#C0906F 100%)',
-          borderRadius: 26, padding: '18px 20px',
-          boxShadow: [
-            '0 16px 30px -12px rgba(139,100,74,0.55)',
-            'inset 0 5px 10px -3px rgba(255,255,255,0.6)',
-            'inset 0 -7px 14px -6px rgba(120,85,62,0.4)',
-          ].join(','),
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        }}>
-          <div>
-            <p style={{ fontSize: 12.5, color: 'rgba(40,30,10,0.6)', letterSpacing: '0.08em', marginBottom: 2, fontFamily: 'var(--font-assistant,sans-serif)' }}>זמין למימוש</p>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
-              <span style={{ fontFamily: 'var(--font-frank,serif)', fontSize: 52, fontWeight: 900, color: '#3B2E27', lineHeight: 1 }}>{total_coins}</span>
-              <span style={{ fontFamily: 'var(--font-frank,serif)', fontSize: 20, color: 'rgba(40,30,10,0.65)' }}>UC</span>
-            </div>
-          </div>
-          <Link href="/rewards">
-            <div style={{
-              background: '#3B2E27', borderRadius: 999, padding: '10px 18px',
-              display: 'flex', alignItems: 'center', gap: 6,
-            }}>
-              <span style={{ fontFamily: 'var(--font-assistant,sans-serif)', fontSize: 14, fontWeight: 700, color: '#DBB89C' }}>מימוש</span>
-              <ArrowLeft2 size={15} variant="Linear" color="#DBB89C" />
-            </div>
-          </Link>
-        </div>
-      </div>
+      {/* ── Punch card: distance to the next reward ── */}
+      <PunchCard card={card} balance={total_coins} />
 
       {/* ── Pending check-ins ────────────────────── */}
       {pending.length > 0 && (

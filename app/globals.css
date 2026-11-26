@@ -326,3 +326,53 @@ body { font-size: 16px; }
 @media (prefers-reduced-motion: reduce) {
   .gauge-fill { animation: none; }
 }
+
+/* ── Punch card ─────────────────────────────────────
+   Stamps land one after another like a stamp being pressed: a short overshoot
+   and settle. The newest one lands last and hardest, with a ring spreading
+   from it, so the eye goes to "the one you just earned". The gift sways every
+   few seconds. Delays are set per stamp inline (animation-delay); everything
+   here is the motion itself. `both` keeps a stamp invisible until its turn. */
+@keyframes stamp-press {
+  0%   { transform: scale(0.2); opacity: 0; }
+  55%  { transform: scale(1.18); opacity: 1; }
+  75%  { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+@keyframes stamp-press-big {
+  0%   { transform: scale(0.2) rotate(-18deg); opacity: 0; }
+  50%  { transform: scale(1.32) rotate(6deg); opacity: 1; }
+  70%  { transform: scale(0.9) rotate(-3deg); }
+  85%  { transform: scale(1.06) rotate(0); }
+  100% { transform: scale(1); }
+}
+@keyframes stamp-ring {
+  0%   { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes stamp-fade {
+  from { opacity: 0; transform: scale(0.85); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes gift-sway {
+  0%, 82%, 100% { transform: rotate(0) scale(1); }
+  86% { transform: rotate(-12deg) scale(1.08); }
+  90% { transform: rotate(10deg) scale(1.08); }
+  94% { transform: rotate(-6deg) scale(1.04); }
+  97% { transform: rotate(3deg) scale(1.02); }
+}
+
+.stamp-empty { animation: stamp-fade 320ms ease-out both; }
+.stamp-filled { animation: stamp-press 420ms cubic-bezier(.34,1.56,.64,1) both; }
+.stamp-newest { position: relative; animation: stamp-press-big 620ms cubic-bezier(.34,1.56,.64,1) both; }
+.stamp-newest::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid #C0906F; pointer-events: none;
+  animation: stamp-ring 900ms ease-out both;
+  animation-delay: inherit;
+}
+.stamp-gift { animation: stamp-fade 320ms ease-out both, gift-sway 4.5s ease-in-out 1.6s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-empty, .stamp-filled, .stamp-newest, .stamp-newest::after, .stamp-gift { animation: none; }
+}
