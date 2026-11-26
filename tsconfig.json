@@ -30,5 +30,12 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "comment:exclude": [
+    "supabase/functions holds Deno edge functions: URL imports, .ts import",
+    "specifiers and the Deno global, none of which this project's compiler",
+    "understands. They are deployed by the Supabase CLI, never bundled by",
+    "Next, but `include: **/*.ts` swept them into the Next build and broke it.",
+    "They type-check under Deno's own tooling (`deno check`)."
+  ],
+  "exclude": ["node_modules", "supabase/functions"]
 }
