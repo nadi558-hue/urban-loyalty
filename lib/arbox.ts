@@ -107,9 +107,16 @@ export async function getLateCancellations(fromDate: string, toDate: string): Pr
   }))
 }
 
-// ─── Member import (subscription holders only) ─────────────────────────────
-// Club eligibility rule: ONLY active subscription ("plan") holders — NOT
-// punch-cards (session), NOT trial/intro classes, NOT one-off items/services.
+// ─── Member import ─────────────────────────────────────────────────────────
+// Club eligibility rule (Nadav, 2026-11-29): active subscription ("plan")
+// holders, plus the 100-entry punch card. NOT the shorter punch cards (10,
+// 12, 24…), NOT trial/intro classes, NOT one-off items/services.
+//
+// The 100-card is matched by its session count rather than its name, so a
+// renamed or re-priced copy of it (Arbox keeps one product per branch) is
+// still recognised. Widening this to the short cards is a change to
+// CLUB_PUNCH_CARD_SESSIONS alone.
+const CLUB_PUNCH_CARD_SESSIONS = 100
 
 export type ArboxMember = {
   arbox_id: string
@@ -119,7 +126,12 @@ export type ArboxMember = {
   membership_type_name: string
 }
 
-type MembershipTypeRow = { membership_type_name: string; type: string; active: number | boolean }
+type MembershipTypeRow = {
+  membership_type_name: string
+  type: string
+  active: number | boolean
+  sessions: number | string | null
+}
 type ActiveMembershipRow = {
   user_id: number
   full_name: string
@@ -141,14 +153,18 @@ function normalizePhone(raw: string | null | undefined): string {
   return d
 }
 
-// Returns the set of membership-type NAMES that count as a real subscription.
+/** Does this membership type make its holder a club member? Pure, so the rule
+ *  can be checked against the live catalogue without importing anyone. */
+export function isClubMembershipType(t: MembershipTypeRow): boolean {
+  if (INTRO_NAME.test(t.membership_type_name)) return false
+  if (t.type === 'plan') return true
+  return t.type === 'session' && Number(t.sessions) === CLUB_PUNCH_CARD_SESSIONS
+}
+
+// Returns the set of membership-type NAMES that make the holder a club member.
 async function planTypeNames(): Promise<Set<string>> {
   const types = await arboxFetchAll<MembershipTypeRow>('/v3/membershipTypes')
-  return new Set(
-    types
-      .filter((t) => t.type === 'plan' && !INTRO_NAME.test(t.membership_type_name))
-      .map((t) => t.membership_type_name),
-  )
+  return new Set(types.filter(isClubMembershipType).map((t) => t.membership_type_name))
 }
 
 // All active subscription holders, deduped by Arbox user id.
@@ -161,7 +177,7 @@ export async function getEligiblePlanMembers(): Promise<ArboxMember[]> {
   const byUser = new Map<string, ArboxMember>()
   for (const r of memberships) {
     if (!ACTIVE_STATUSES.has(r.status)) continue
-    if (!planNames.has(r.membership_type_name)) continue     // plan-only, intro excluded
+    if (!planNames.has(r.membership_type_name)) continue     // plans + 100-card; intro excluded
     const phone = normalizePhone(r.phone)
     if (!phone) continue
     const arbox_id = String(r.user_id)
